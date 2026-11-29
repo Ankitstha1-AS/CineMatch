@@ -11,6 +11,7 @@ Deliverables are added here as the project progresses:
 - `user-study.md` — consent, SUS and explanation-helpfulness results
 - `data-inventory.md` — validated datasets and the training subset
 - `eda/` — exploratory analysis reports and figures
+- `results/` — baseline, hybrid, cold-start and significance evidence
 - `decisions.md` — architecture decision records
 
 The authoritative engineering guide is [`../AGENTS.md`](../AGENTS.md).

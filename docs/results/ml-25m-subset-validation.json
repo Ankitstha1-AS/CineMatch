@@ -1,7 +1,7 @@
 {
   "dataset": "ml-25m-subset",
   "split": "validation",
-  "generated_at": "2026-11-27T14:44:00+00:00",
+  "generated_at": "2026-11-28T04:17:09+00:00",
   "fitted_on": "train",
   "dataset_digests": {
     "ratings.csv": "9fa386df4a445c76e8a4187c5bf99f67b837c33ac30797f2ac1bd9556cf76018",
@@ -90,7 +90,7 @@
       "parameters": {
         "min_votes": 10.0
       },
-      "fit_seconds": 0.1
+      "fit_seconds": 0.0
     },
     "M2": {
       "rating": {
@@ -129,7 +129,7 @@
         "neighbour_k": 20,
         "high_rating": 4.0
       },
-      "fit_seconds": 21.9
+      "fit_seconds": 30.4
     },
     "M3": {
       "rating": {
@@ -169,7 +169,7 @@
         "items": 8734,
         "similarity_pairs": 436700
       },
-      "fit_seconds": 9.4
+      "fit_seconds": 8.3
     },
     "M4": {
       "rating": {
@@ -208,7 +208,56 @@
         "bias_iterations": 10,
         "seed": 42
       },
-      "fit_seconds": 2.2
+      "fit_seconds": 3.2
+    },
+    "M5": {
+      "rating": {
+        "rmse": 0.8405152682285125,
+        "mae": 0.6371450071427384,
+        "predictions": 118785.0
+      },
+      "ranking": {
+        "users": 9137,
+        "relevant_users": 9137,
+        "metrics": {
+          "precision@5": 0.041195140636969614,
+          "recall@5": 0.044578590158887946,
+          "ndcg@5": 0.05346690208575718,
+          "precision@10": 0.03644522272080564,
+          "recall@10": 0.07705317220740188,
+          "ndcg@10": 0.0632608379829704,
+          "precision@20": 0.03156397066871077,
+          "recall@20": 0.12756315572506882,
+          "ndcg@20": 0.08008969294359031
+        },
+        "coverage": {
+          "coverage@5": 0.19228568158406775,
+          "coverage@10": 0.2708023348975621,
+          "coverage@20": 0.4000228911525695
+        },
+        "novelty": {
+          "novelty@5": 9.560817670637535,
+          "novelty@10": 9.62697223519991,
+          "novelty@20": 9.747794989395933
+        }
+      },
+      "parameters": {
+        "alpha_max": 0.1,
+        "alpha_min": 0.0,
+        "decay": 0.05,
+        "schedule": "alpha_min + (alpha_max - alpha_min) * exp(-decay * n_ratings)",
+        "rating_alpha": 0.2,
+        "ranking_knn_share": 1.0,
+        "rating_knn_share": 0.0,
+        "rating_blend": "rating_alpha * content + (1 - rating_alpha) * (rating_knn_share * knn + (1 - rating_knn_share) * svd)",
+        "ranking_blend": "alpha * content_cosine + (1 - alpha) * scaled_cf",
+        "knn_neighbours": 50,
+        "knn_significance": 10.0,
+        "knn_shrinkage": 5.0,
+        "svd_factors": 32,
+        "seed": 42
+      },
+      "fit_seconds": 35.6
     }
   }
 }

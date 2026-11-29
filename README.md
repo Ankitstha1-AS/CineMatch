@@ -9,11 +9,13 @@ It learns a viewer's taste from star ratings and returns movie recommendations t
 combine content-based and collaborative filtering — and it explains every suggestion
 in plain language.
 
-> **Status: Phase 1 — Data and schema.**
+> **Status: Phase 3 — Hybrid, cold start and explanations.**
 > Phase 0 delivered the repository skeleton, health-check API, Docker Compose stack
-> and CI. Phase 1 adds the validated MovieLens data pipeline (download → EDA →
-> seeded subset) and the PostgreSQL schema with ORM models, an Alembic migration
-> and a catalogue importer. The recommendation engine and UI follow in later phases.
+> and CI. Phase 1 added the validated MovieLens data pipeline (download → EDA →
+> seeded subset) and the PostgreSQL schema. Phase 2 added the per-user temporal
+> split, the evaluation harness and baselines M0–M4. Phase 3 adds the adaptive
+> hybrid M5, the alpha sweep, the cold-start curve, significance tests and the
+> explanation generator. The API and UI follow in later phases.
 
 ## Why it exists
 
@@ -33,7 +35,7 @@ user rates more films.
 | API | Python 3.12, FastAPI, Pydantic v2 |
 | Frontend | React 18, Vite, TypeScript |
 | Database | PostgreSQL 16 (SQLAlchemy 2.0 + Alembic) |
-| ML | scikit-learn, scikit-surprise, pandas, NumPy, SciPy, joblib |
+| ML | scikit-learn, pandas, NumPy, SciPy, joblib (NumPy/SciPy SVD — ADR-002) |
 | Security (Phase 4) | JWT access/refresh, argon2id, rate limiting, RBAC |
 | Testing | pytest + httpx + coverage; Vitest + React Testing Library |
 | DevOps | Docker Compose, GitHub Actions, Nginx |
@@ -77,8 +79,8 @@ user rates more films.
 
 ## Prerequisites
 
-- **Python 3.12** — required. The pinned `scikit-surprise==1.1.5` has no Python 3.13
-  wheel, so 3.13 will try (and usually fail) to compile from source.
+- **Python 3.12** — required. The backend and ML pipeline target 3.11/3.12; 3.13
+  is not supported by the pinned scientific stack.
 - **Node.js 20+** (Node 22 is what CI uses).
 - **Docker Desktop** — optional for local dev, required for the full Compose stack.
 - **Git**.
@@ -223,8 +225,32 @@ python scripts/build_subset.py data/raw/ml-25m \
 ```
 
 Current subset: **1,478,848 ratings**, 9,960 users, 8,737 movies. Findings and
-figures are in [`docs/eda/`](docs/eda/README.md); the model pipeline itself is
-implemented in Phases 2–3. Raw MovieLens data is never committed or redistributed.
+figures are in [`docs/eda/`](docs/eda/README.md). Raw MovieLens data is never
+committed or redistributed.
+
+### Training and evaluation
+
+```bash
+# Build the per-user temporal split (train / validation / test)
+python -m ml.pipeline.split --config ml/config.yaml
+
+# Validation run for M0-M5 (test split stays untouched)
+python -m ml.pipeline.evaluate --config ml/config.yaml
+
+# Cold-start curve: 1, 3, 5, 10, 20, 50 revealed ratings per user
+python -m ml.pipeline.cold_start --config ml/config.yaml
+
+# Paired Wilcoxon tests + bootstrap confidence intervals
+python -m ml.pipeline.significance --config ml/config.yaml
+```
+
+Results and narratives:
+
+- [Phase 2 baselines](docs/results/phase-2-baselines.md)
+- [Phase 3 hybrid, cold start and significance](docs/results/phase-3-hybrid.md)
+- Raw validation metrics: [`docs/results/ml-25m-subset-validation.json`](docs/results/ml-25m-subset-validation.json)
+- Cold-start data and chart: [`docs/results/cold-start.json`](docs/results/cold-start.json), [`docs/results/cold-start.png`](docs/results/cold-start.png)
+- Significance tests: [`docs/results/significance.json`](docs/results/significance.json)
 
 ## Design summary
 

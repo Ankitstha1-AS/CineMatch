@@ -28,20 +28,29 @@ project.
 From the repository root:
 
 ```bash
-python -m ml.pipeline.run --config ml/config.yaml      # validate config
-python -m ml.pipeline.split --config ml/config.yaml    # build the split
-python -m ml.pipeline.evaluate --config ml/config.yaml # M0-M4 on validation
+python -m ml.pipeline.run --config ml/config.yaml       # validate config
+python -m ml.pipeline.split --config ml/config.yaml     # build the split
+python -m ml.pipeline.evaluate --config ml/config.yaml  # M0-M5 on validation
+python -m ml.pipeline.cold_start --config ml/config.yaml  # 1-50 ratings curve
+python -m ml.pipeline.alpha_sweep --config ml/config.yaml # fixed alpha 0..1
+python -m ml.pipeline.significance --config ml/config.yaml # Wilcoxon + bootstrap
 ```
 
-`evaluate` fits the bias, popularity, TF-IDF content, item-KNN and biased SVD
-models, then writes metrics, hyper-parameters, fit times and dataset hashes to
-`docs/results/<dataset>-<split>.json`. Use `--split test` only for the final
-once-only run; `--max-users` samples ranking users for quick development runs.
+`evaluate` fits the bias, popularity, TF-IDF content, item-KNN, biased SVD and
+adaptive hybrid models, then writes metrics, hyper-parameters, fit times and
+dataset hashes to `docs/results/<dataset>-<split>.json`. Use `--split test` only
+for the final once-only run; `--max-users` samples ranking users for quick
+development runs.
+
+The cold-start run re-fits M1-M5 at 1, 3, 5, 10, 20 and 50 revealed ratings per
+user and writes `docs/results/cold-start.{json,png}`. The significance run writes
+paired Wilcoxon tests and bootstrap intervals to
+`docs/results/significance.json`.
 
 To persist fitted models and the manifest as a versioned bundle:
 
 ```bash
-python -m ml.pipeline.export --config ml/config.yaml --version baselines
+python -m ml.pipeline.export --config ml/config.yaml --version hybrid-v1
 ```
 
 The bundle (`ml/artifacts/<version>/{models.joblib,manifest.json}`) is gitignored
@@ -87,19 +96,24 @@ ruff format --check .
 Metrics live in `ml/evaluation/metrics.py` (RMSE, MAE, Precision/Recall/NDCG@K,
 coverage, novelty) and are unit-tested against hand-computed values.
 
-## Phase 2 results
+## Phase 2 and 3 results
 
-Validation results for M0–M4, the protocol and dataset fingerprints are written
-up in [`../docs/results/phase-2-baselines.md`](../docs/results/phase-2-baselines.md).
-Headline: M4 has the best rating error (RMSE 0.8460), M3 the best ranking
-(NDCG@10 0.0609), and M2 the widest catalogue coverage (51.2% at K = 10).
+Validation results for M0–M5, the protocol and dataset fingerprints are written
+up in [`../docs/results/phase-2-baselines.md`](../docs/results/phase-2-baselines.md)
+and [`../docs/results/phase-3-hybrid.md`](../docs/results/phase-3-hybrid.md).
+Headline: M5 is the best rating predictor (RMSE 0.8405, significant against every
+baseline) and has the highest ranking point estimate (NDCG@10 0.0633, NDCG@20
+0.0801) while covering 27.1% of the catalogue at K = 10. The ranking gain over
+item-KNN (M3) is not statistically significant; the significant ranking gains are
+over M0, M1, M2 and M4.
 
 ## Layout
 
 - `data.py`, `splits.py`, `features.py` — loading, temporal split, TF-IDF features
-- `models/` — M0 biases, M1 popularity, M2 content, M3 item-KNN, M4 biased SVD
-- `pipeline/` — ingest, clean, features, split, train, evaluate, export
-- `evaluation/` — metrics, rating/ranking harness, cold-start, alpha sweep
+- `models/` — M0 biases, M1 popularity, M2 content, M3 item-KNN, M4 biased SVD, M5 hybrid
+- `explanations.py` — content and collaborative "why recommended" reasons
+- `pipeline/` — ingest, clean, features, split, train, evaluate, cold start, significance, export
+- `evaluation/` — metrics, rating/ranking harness, cold-start, alpha sweep, significance
 - `notebooks/` — exploratory analysis only (never imported by the app)
 - `artifacts/` — versioned `model.joblib` + `manifest.json` (gitignored)
 
