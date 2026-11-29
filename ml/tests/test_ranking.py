@@ -76,6 +76,27 @@ def test_ranking_excludes_history_and_skips_users_without_relevant_items() -> No
     assert result["novelty"]["novelty@1"] > 0.0
 
 
+def test_ranking_can_return_per_user_metrics() -> None:
+    model = FixedScores(SCORES)
+
+    result = evaluate_ranking(
+        model,
+        test=TEST,
+        history=HISTORY,
+        catalogue=CATALOGUE,
+        k_values=(1, 2),
+        return_per_user=True,
+    )
+
+    rows = result["per_user"]
+    assert isinstance(rows, list) and len(rows) == 1
+    assert rows[0]["userId"] == 1
+    assert rows[0]["precision@1"] == pytest.approx(1.0)
+    assert "per_user" not in evaluate_ranking(
+        model, test=TEST, history=HISTORY, catalogue=CATALOGUE, k_values=(1,)
+    )
+
+
 def test_ranking_requires_a_relevant_user() -> None:
     irrelevant = TEST.assign(rating=1.0)
     model = FixedScores(SCORES)

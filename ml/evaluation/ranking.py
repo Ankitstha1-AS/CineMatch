@@ -27,6 +27,7 @@ def evaluate_ranking(
     relevance_threshold: float = 4.0,
     max_users: int | None = None,
     seed: int = 42,
+    return_per_user: bool = False,
 ) -> dict[str, object]:
     """Rank the full catalogue per user and aggregate top-N metrics.
 
@@ -39,6 +40,7 @@ def evaluate_ranking(
         relevance_threshold: Minimum test rating considered relevant.
         max_users: Optional deterministic sample of users (development only).
         seed: Sampling seed when ``max_users`` is set.
+        return_per_user: Include a ``per_user`` list of metric rows.
 
     Returns:
         A JSON-serialisable mapping with per-k metrics, coverage and novelty.
@@ -81,6 +83,7 @@ def evaluate_ranking(
     shown: dict[int, set[int]] = {cut: set() for cut in cuts}
     novelty_sum = dict.fromkeys(cuts, 0.0)
     novelty_count = dict.fromkeys(cuts, 0)
+    per_user_rows: list[dict[str, object]] = []
     evaluated = 0
 
     for user in users:
@@ -106,11 +109,18 @@ def evaluate_ranking(
         ranked = candidates[top_index]
 
         relevant = relevant_by_user[user]
+        user_metrics: dict[str, object] = {"userId": user}
         for cut in cuts:
             recommendations = ranked[:cut]
-            metric_sums[(cut, "precision")] += precision_at_k(recommendations, relevant, cut)
-            metric_sums[(cut, "recall")] += recall_at_k(recommendations, relevant, cut)
-            metric_sums[(cut, "ndcg")] += ndcg_at_k(recommendations, relevant, cut)
+            precision = precision_at_k(recommendations, relevant, cut)
+            recall = recall_at_k(recommendations, relevant, cut)
+            ndcg = ndcg_at_k(recommendations, relevant, cut)
+            metric_sums[(cut, "precision")] += precision
+            metric_sums[(cut, "recall")] += recall
+            metric_sums[(cut, "ndcg")] += ndcg
+            user_metrics[f"precision@{cut}"] = precision
+            user_metrics[f"recall@{cut}"] = recall
+            user_metrics[f"ndcg@{cut}"] = ndcg
             shown[cut].update(int(movie) for movie in recommendations)
 
             for movie in recommendations:
@@ -119,6 +129,8 @@ def evaluate_ranking(
                     novelty_sum[cut] += -math.log2(count / total_history)
                     novelty_count[cut] += 1
 
+        if return_per_user:
+            per_user_rows.append(user_metrics)
         evaluated += 1
 
     if evaluated == 0:
@@ -141,4 +153,5 @@ def evaluate_ranking(
         "metrics": metrics,
         "coverage": coverage,
         "novelty": novelty,
+        **({"per_user": per_user_rows} if return_per_user else {}),
     }
