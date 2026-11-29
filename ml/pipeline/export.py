@@ -1,7 +1,7 @@
-"""Fit the baseline models and export a versioned artifact bundle.
+"""Fit the implemented models and export a versioned artifact bundle.
 
 Usage:
-    python -m ml.pipeline.export --config ml/config.yaml --version baselines
+    python -m ml.pipeline.export --config ml/config.yaml --version hybrid-v1
 
 The bundle lands in ``ml/artifacts/<version>/`` (gitignored) and contains
 ``models.joblib`` plus ``manifest.json`` with hyper-parameters, validation

@@ -43,7 +43,7 @@ def main() -> int:
     print(f"  dataset: {dataset}")
     print(f"  seed: {config.get('seed')}")
     print("Build the evaluation split with `python -m ml.pipeline.split`.")
-    print("Model training and evaluation arrive in the next Phase 2 slices.")
+    print("Evaluate with `python -m ml.pipeline.evaluate` (validation by default).")
     return 0
 
 

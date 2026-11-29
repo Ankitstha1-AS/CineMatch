@@ -14,9 +14,14 @@ split:
   min_ratings: 5
 
 hybrid:
-  alpha_max: 0.8
-  alpha_min: 0.2
-  decay: 0.1
+  # Tuned on validation only (see docs/results/hybrid-tuning.json).
+  alpha_max: 0.1
+  alpha_min: 0.0
+  decay: 0.05
+  # Rating prediction is dominated by SVD; ranking by item-KNN.
+  rating_alpha: 0.2
+  ranking_knn_share: 1.0
+  rating_knn_share: 0.0
 
 baselines:
   bias:

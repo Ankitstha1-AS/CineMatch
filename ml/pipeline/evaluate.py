@@ -26,6 +26,7 @@ from ml.features import MovieFeatures
 from ml.models import (
     BiasBaseline,
     ContentModel,
+    HybridModel,
     ItemKNN,
     PopularityBaseline,
     RatingModel,
@@ -66,20 +67,13 @@ def dataset_digests(dataset_path: Path) -> dict[str, str]:
     return digests
 
 
-def build_models(config: dict[str, object], dataset_path: Path) -> list[RatingModel]:
-    """Instantiate every model implemented so far."""
+def build_features(config: dict[str, object], dataset_path: Path) -> MovieFeatures:
+    """Build the shared TF-IDF movie features once."""
 
-    baselines = config.get("baselines", {})
     models = config.get("models", {})
-    assert isinstance(baselines, dict) and isinstance(models, dict)
-
-    bias = baselines.get("bias", {})
-    popularity = baselines.get("popularity", {})
+    assert isinstance(models, dict)
     content = models.get("content", {})
-    knn = models.get("item_knn", {})
-    svd = models.get("svd", {})
-    assert isinstance(bias, dict) and isinstance(popularity, dict)
-    assert isinstance(content, dict) and isinstance(knn, dict) and isinstance(svd, dict)
+    assert isinstance(content, dict)
 
     features = MovieFeatures.build(
         load_movies(dataset_path),
@@ -90,6 +84,37 @@ def build_models(config: dict[str, object], dataset_path: Path) -> list[RatingMo
         f"Catalogue features: {features.matrix.shape[0]:,} movies, "
         f"{features.vocabulary_size:,} terms."
     )
+    return features
+
+
+def build_models(
+    config: dict[str, object],
+    dataset_path: Path,
+    *,
+    features: MovieFeatures | None = None,
+) -> list[RatingModel]:
+    """Instantiate every model implemented so far.
+
+    Pass ``features`` to reuse one feature matrix across repeated fits (used by
+    the cold-start experiment).
+    """
+
+    baselines = config.get("baselines", {})
+    models = config.get("models", {})
+    assert isinstance(baselines, dict) and isinstance(models, dict)
+
+    bias = baselines.get("bias", {})
+    popularity = baselines.get("popularity", {})
+    content = models.get("content", {})
+    knn = models.get("item_knn", {})
+    svd = models.get("svd", {})
+    hybrid = config.get("hybrid", {})
+    assert isinstance(bias, dict) and isinstance(popularity, dict)
+    assert isinstance(content, dict) and isinstance(knn, dict) and isinstance(svd, dict)
+    assert isinstance(hybrid, dict)
+
+    if features is None:
+        features = build_features(config, dataset_path)
 
     return [
         BiasBaseline(
@@ -107,6 +132,23 @@ def build_models(config: dict[str, object], dataset_path: Path) -> list[RatingMo
             factors=int(svd.get("factors", 32)),
             bias_regularisation=float(bias.get("regularisation", 10.0)),
             bias_iterations=int(bias.get("iterations", 10)),
+            seed=int(config.get("seed", 42)),
+        ),
+        HybridModel(
+            features,
+            alpha_max=float(hybrid.get("alpha_max", 0.8)),
+            alpha_min=float(hybrid.get("alpha_min", 0.2)),
+            decay=float(hybrid.get("decay", 0.01)),
+            rating_alpha=float(hybrid.get("rating_alpha", 0.2)),
+            ranking_knn_share=float(hybrid.get("ranking_knn_share", 0.75)),
+            rating_knn_share=float(hybrid.get("rating_knn_share", 0.0)),
+            knn_neighbours=int(knn.get("neighbours", 50)),
+            knn_significance=float(knn.get("significance", 10.0)),
+            knn_shrinkage=float(knn.get("shrinkage", 5.0)),
+            svd_factors=int(svd.get("factors", 32)),
+            bias_regularisation=float(bias.get("regularisation", 10.0)),
+            bias_iterations=int(bias.get("iterations", 10)),
+            popularity_min_votes=float(popularity.get("min_votes", 10.0)),
             seed=int(config.get("seed", 42)),
         ),
     ]
